@@ -1,0 +1,70 @@
+{
+  "targets": {
+    "static": {
+      "entryCap": 1
+    },
+    "dynamic": {
+      "dictionaryArgs": true
+    }
+  },
+  "instances": {
+    "metric": {
+      "site": "A",
+      "scale": 1
+    },
+    "ticks": {
+      "site": "B",
+      "scale": 2
+    }
+  },
+  "uses": [
+    {
+      "site": "A",
+      "fn": "relabel",
+      "type": "Used",
+      "value": 3
+    },
+    {
+      "site": "B",
+      "fn": "relabel",
+      "type": "Used",
+      "value": 3
+    },
+    {
+      "fn": "compare",
+      "args": [
+        "A:Used",
+        "B:Used"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "device": "link",
+      "kind": "built",
+      "artifact": "A1",
+      "instance": "metric"
+    },
+    {
+      "device": "desk",
+      "kind": "run",
+      "artifact": "A1",
+      "instance": "metric",
+      "value": 3
+    },
+    {
+      "device": "desk",
+      "kind": "run",
+      "artifact": "B1",
+      "instance": "ticks",
+      "value": 6
+    },
+    {
+      "device": "desk",
+      "kind": "delayed",
+      "artifact": "A1",
+      "instance": "metric",
+      "value": 3
+    }
+  ]
+}

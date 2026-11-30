@@ -1,0 +1,5 @@
+trait Measure<T> { read(T) -> Length; }
+site A { impl Measure<Used> = metric; }
+site B { impl Measure<Used> = ticks; }
+fn relabel<T>(x:T) where Measure<T> = read(x);
+fn compare<T>(x:T,y:T) where SameMeasure<T> = pair(read(x),read(y));
