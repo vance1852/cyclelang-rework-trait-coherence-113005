@@ -1,0 +1,14 @@
+{
+  "name": "local-instance-coherence",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "局部实例作用域、显式绑定与跨站编译一致性的本地声明语言",
+  "scripts": {
+    "test": "node --test",
+    "demo": "node src/cli.mjs demo"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

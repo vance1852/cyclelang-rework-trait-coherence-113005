@@ -1,0 +1,32 @@
+// 局部导入隔离与公共泛型内部依赖的专项程序。
+
+trait Measure<T> {
+  read(T) -> Length;
+}
+
+package common {
+  fn relabel<T>(x: T) where Measure<T> = read(x);
+  // 三层嵌套：pipeline -> relabel -> read，字典必须逐层继承
+  fn pipeline<T>(x: T) where Measure<T> = relabel(x);
+}
+
+site stationA {
+  impl Measure<Used> = metric {
+    read(x) = x;
+  }
+}
+
+site stationB {
+  impl Measure<Used> = metric {
+    read(x) = x * 2;
+  }
+}
+
+// 只有 stationA 被局部导入：stationB 的实例对本入口不可见，
+// 即使同名也不会造成歧义，唯一可见候选直接成立。
+site workshopC {
+  import common;
+  import stationA;
+  entry localOnlyA<Used>(common.relabel(stationA.Used(5))) -> Length expect 5;
+  entry nestedA<Used>(common.pipeline(stationA.Used(5))) -> Length expect 5;
+}

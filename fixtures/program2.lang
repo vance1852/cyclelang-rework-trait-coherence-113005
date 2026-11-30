@@ -1,0 +1,75 @@
+// 两站“可复测”本地声明语言演示源。
+// 甲站 metric 把旧编码当毫米（read(x)=x）；乙站同名 metric 读刻度值（read(x)=x*2）。
+// 同名实现但语义不同 -> 实例身份（instanceId）由内容哈希确定，必然不同。
+
+trait Measure<T> {
+  read(T) -> Length;
+}
+
+trait SameMeasure<T> {
+  unify(Length) -> Length;
+}
+
+// 根作用域局部导入：公共包与两个站点。两个同名 Measure<Used> 同时可见，
+// 因此共享调用处会出现“两个候选”，只能靠唯一作用域或显式证据消解。
+import common;
+import stationA;
+import stationB;
+
+package common {
+  // 公共泛型：内部依赖 Measure<T>，编译期由字典固定
+  fn relabel<T>(x: T) where Measure<T> = read(x);
+
+  // 泛型套泛型：公共泛型内部再调公共泛型，字典必须一路继承，
+  // 禁止在目标站按“最近定义”重接内部依赖
+  fn pipeline<T>(x: T) where Measure<T> = relabel(x);
+
+  // 共享调用的相等契约：两端同一语义实例（自反见证）或给出 SameMeasure 显式见证
+  fn compare<T>(x: T, y: T) where Measure<T>, SameMeasure<T> = pair(read(x), read(y));
+}
+
+site stationA {
+  // 甲站：旧编码按毫米读
+  impl Measure<Used> = metric {
+    read(x) = x;
+  }
+}
+
+site stationB {
+  // 乙站：同名实现，读的是刻度值
+  impl Measure<Used> = metric {
+    read(x) = x * 2;
+  }
+
+  // 显式见证：把乙站刻度值换算回毫米，桥接两个同名但不同语义的实例
+  impl SameMeasure<Used> = bridgeTicks {
+    measures = [stationA.metric, metric];
+    unify(v) = v / 2;
+  }
+}
+
+// ---- 站点本地专用入口：实际调用公共泛型，限定绑定固定实例，审计可见 ----
+entry relabelA<stationA.Used>(common.relabel(stationA.Used(3))) -> Length expect 3 on static;
+entry relabelB<stationB.Used>(common.relabel(stationB.Used(3))) -> Length expect 6 on static;
+
+// 公共泛型（含泛型套泛型）经显式限定绑定专化
+entry viaCommonA<stationA.Used>(common.relabel(stationA.Used(3))) -> Length
+  with Measure<Used> = stationA.metric on static;
+
+entry viaCommonB<stationB.Used>(common.relabel(stationB.Used(3))) -> Length
+  with Measure<Used> = stationB.metric on static;
+
+entry pipelineA<stationA.Used>(common.pipeline(stationA.Used(3))) -> Length
+  with Measure<Used> = stationA.metric;
+
+// 跨站共享调用：两端是不同语义实例且无见证 -> 保持待核（pending），独立调用不受影响
+entry crossNoEvidence<Used>(
+  common.compare(stationA.Used(3), stationB.Used(3))) -> Length;
+
+// 跨站共享调用：显式限定两个站点各自的 Measure，并给乙站见证（带 unify 换算）
+// -> 相等契约满足，刻度值经见证换算回毫米，两端单位统一。
+entry crossWithWitness<Used>(
+  common.compare(stationA.Used(3), stationB.Used(3))) -> Length
+  with Measure<Used> = stationA.metric,
+       Measure<Used> = stationB.metric,
+       SameMeasure<Used> = stationB.bridgeTicks;
