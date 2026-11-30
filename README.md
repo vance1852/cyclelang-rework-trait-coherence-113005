@@ -4,7 +4,7 @@ fixtures/program.txt 保存源声明或示例规程。fixtures/records.json 保�
 
 ## 交换约定
 
-SameMeasure 要求实例身份相同。dynamic 允许每次传具名实现，static 支持一个调用入口，也允许导出独立载入产物。旧回执有产物和实例目录指纹。
+SameMeasure 要求实例身份相同。dynamic 允许传具名实现，也可载入专化产物。static 只支持一个调用入口，允许独立载入多个产物。旧回执含产物和实例目录指纹。
 
 ## 读取资料
 
